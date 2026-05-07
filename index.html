@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POV Joke Generator 💀</title>
+
+  <!-- Google Fonts: Syne (display) + Space Mono (body/joke) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* ─── CSS Variables ─────────────────────────────────────── */
+    :root {
+      --bg-a: #0d0d0d;
+      --bg-b: #0d0d0d;
+      --glass-bg: rgba(255, 255, 255, 0.045);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --accent: #c2f542;
+      --accent-2: #f542c2;
+      --text: #f0f0f0;
+      --muted: #888;
+      --radius: 20px;
+      --transition: 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    /* ─── Reset ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    /* ─── Body / Animated BG ────────────────────────────────── */
+    body {
+      font-family: 'Space Mono', monospace;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-x: hidden;
+      position: relative;
+      transition: background var(--transition);
+      /* initial gradient — JS will swap it on every fetch */
+      background: radial-gradient(ellipse at 20% 30%, #1a0e2e 0%, #0d0d0d 55%),
+                  radial-gradient(ellipse at 80% 70%, #0e1f2e 0%, transparent 60%);
+    }
+
+    /* Noise grain overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.4;
+    }
+
+    /* ─── Card / Glassmorphism ──────────────────────────────── */
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 620px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(24px) saturate(150%);
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      padding: 44px 40px 36px;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.04) inset,
+        0 40px 80px rgba(0,0,0,0.6),
+        0 0 60px rgba(194,245,66,0.04);
+      transition: box-shadow var(--transition);
+    }
+
+    /* ─── Header ────────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid rgba(194,245,66,0.3);
+      border-radius: 50px;
+      padding: 4px 14px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 6vw, 42px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #fff 30%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .sub {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    /* ─── Input Row ─────────────────────────────────────────── */
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-family: 'Space Mono', monospace;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    input[type="text"]::placeholder { color: #555; }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(194,245,66,0.12);
+    }
+
+    /* ─── Generate Button ───────────────────────────────────── */
+    .btn {
+      flex-shrink: 0;
+      background: var(--accent);
+      color: #0d0d0d;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.18s, box-shadow 0.18s, background 0.2s;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0);
+      transition: background 0.15s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 28px rgba(194,245,66,0.35);
+    }
+
+    .btn:hover::after { background: rgba(255,255,255,0.12); }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn:disabled {
+      background: #2a2a2a;
+      color: #555;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ─── Category Chips ────────────────────────────────────── */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .chip {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      padding: 5px 14px;
+      border-radius: 50px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .chip.active {
+      background: rgba(194,245,66,0.12);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ─── Joke Output ───────────────────────────────────────── */
+    .output-area {
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Reaction Text */
+    .reaction {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(22px, 5vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--accent);
+      margin-bottom: 14px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .reaction.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Setup (two-part joke part 1) */
+    .setup-text {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      font-style: italic;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.35s 0.1s ease, transform 0.35s 0.1s ease;
+    }
+
+    .setup-text.visible { opacity: 1; transform: translateY(0); }
+
+    /* Main joke */
+    .joke-text {
+      font-size: clamp(15px, 3vw, 18px);
+      line-height: 1.7;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.4s 0.2s ease, transform 0.4s 0.2s ease;
+    }
+
+    .joke-text.visible { opacity: 1; transform: translateY(0); }
+
+    /* Placeholder state */
+    .placeholder {
+      color: #444;
+      font-size: 13px;
+      font-style: italic;
+    }
+
+    /* Error */
+    .error-text {
+      color: #ff6b6b;
+      font-size: 13px;
+    }
+
+    /* ─── Footer ────────────────────────────────────────────── */
+    .footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 11px;
+      color: #444;
+      letter-spacing: 0.3px;
+    }
+
+    /* ─── Responsive ────────────────────────────────────────── */
+    @media (max-width: 480px) {
+      .card { padding: 32px 22px 28px; }
+      .input-row { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="tag">✦ pov: u need a laugh</div>
+      <h1>Joke Generator</h1>
+      <p class="sub">type a vibe. get a joke. no cap.</p>
+    </div>
+
+    <!-- Keyword Input -->
+    <div class="input-row">
+      <input
+        type="text"
+        id="keyword-input"
+        placeholder="school, coding, dark, life…"
+        maxlength="40"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button class="btn" id="generate-btn">Generate 💀</button>
+      <button class="btn" id="reset-btn">Reset</button>
+    </div>
+
+    <!-- Quick-pick category chips -->
+    <div class="chips" id="chips-container">
+      <span class="chip" data-value="school">🏫 school</span>
+      <span class="chip" data-value="coding">💻 coding</span>
+      <span class="chip" data-value="dark">🌑 dark</span>
+      <span class="chip" data-value="life">😮‍💨 life</span>
+      <span class="chip" data-value="random">🎲 random</span>
+    </div>
+
+    <!-- Output -->
+    <div class="output-area" id="output-area">
+      <p class="placeholder">⬆ hit generate to receive your daily dose of pain</p>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">created by Khin Zar,Claude and Copilot </div>
+
+  </div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════════════
+       POV Joke Generator — Vanilla JS
+       ═══════════════════════════════════════════════════════════ */
+
+    // ── DOM refs ─────────────────────────────────────────────────
+    const input    = document.getElementById('keyword-input');
+    const btn      = document.getElementById('generate-btn');
+    const output   = document.getElementById('output-area');
+    const chipsEl  = document.getElementById('chips-container');
+    const resetBtn = document.getElementById('reset-btn');
+
+    // ── Keyword → API category map ────────────────────────────────
+    const CATEGORY_MAP = {
+      school     : 'Misc',
+      homework   : 'Misc',
+      teacher    : 'Misc',
+      study      : 'Misc',
+      coding     : 'Programming',
+      code       : 'Programming',
+      developer  : 'Programming',
+      programmer : 'Programming',
+      tech       : 'Programming',
+      dark       : 'Dark',
+      death      : 'Dark',
+      sad        : 'Dark',
+      life       : 'Misc',
+      random     : 'Any',
+      // fallback handled below
+    };
+
+    // ── Gen-Z reaction texts ──────────────────────────────────────
+    const REACTIONS = [
+      'BRO 💀', 'NOT ME CRYING 😭', 'I CANNOT 💅',
+      'SPIT MY DRINK 😭💀', 'BESTIE WHAT 🫣', 'NO CAP THAT\'S FUNNY 🔥',
+      'MY SIDES 💀😭', 'OKAY I CHOKED 🤣', 'THIS IS SO WRONG 💀',
+      'THE AUDACITY 😤', 'HELP I\'M WHEEZING 😂', 'RENT FREE NOW 👀',
+      'DEAD AND GONE 💀', 'I WOKE MY MOM 😭🙏', 'SIR WHO MADE THIS 😭',
+    ];
+
+    // ── Background gradients (one chosen per fetch) ───────────────
+    const GRADIENTS = [
+      'radial-gradient(ellipse at 15% 25%, #1a0e2e 0%, #0d0d0d 55%), radial-gradient(ellipse at 80% 70%, #0e1f2e 0%, transparent 60%)',
+      'radial-gradient(ellipse at 80% 20%, #2e1a0e 0%, #0d0d0d 55%), radial-gradient(ellipse at 20% 80%, #1f2e0e 0%, transparent 60%)',
+      'radial-gradient(ellipse at 50% 10%, #0e2e1a 0%, #0d0d0d 55%), radial-gradient(ellipse at 70% 90%, #1a2e0e 0%, transparent 60%)',
+      'radial-gradient(ellipse at 10% 80%, #2e0e1a 0%, #0d0d0d 55%), radial-gradient(ellipse at 90% 10%, #0e1a2e 0%, transparent 60%)',
+      'radial-gradient(ellipse at 60% 40%, #1e0e2e 0%, #0d0d0d 55%), radial-gradient(ellipse at 30% 60%, #2e1e0e 0%, transparent 60%)',
+    ];
+
+    let lastGradient = '';
+
+    /* ── Helpers ─────────────────────────────────────────────── */
+
+    /** Pick a random item from an array */
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+    /** Rotate the page background to a new gradient (not the same twice) */
+    function rotateBG() {
+      let g;
+      do { g = pick(GRADIENTS); } while (g === lastGradient);
+      lastGradient = g;
+      document.body.style.background = g;
+    }
+
+    /** Map a free-text keyword to a JokeAPI category */
+    function resolveCategory(keyword) {
+      const k = keyword.toLowerCase().trim();
+      if (!k || k === 'any') return 'Any';
+      // direct map
+      for (const [key, cat] of Object.entries(CATEGORY_MAP)) {
+        if (k.includes(key)) return cat;
+      }
+      return 'Any'; // graceful default
+    }
+
+    /** Render the joke into the output area with staggered reveals */
+    function renderJoke(joke) {
+      const reaction  = pick(REACTIONS);
+      const isTwoPart = joke.type === 'twopart';
+
+      output.innerHTML = `
+        <div class="reaction">${reaction}</div>
+        ${isTwoPart ? `<p class="setup-text">${escHtml(joke.setup)}</p>` : ''}
+        <p class="joke-text">${escHtml(isTwoPart ? joke.delivery : joke.joke)}</p>
+      `;
+
+      // Trigger CSS transitions (rAF ensures elements are painted first)
+      requestAnimationFrame(() => {
+        output.querySelector('.reaction')?.classList.add('visible');
+        output.querySelector('.setup-text')?.classList.add('visible');
+        output.querySelector('.joke-text')?.classList.add('visible');
+      });
+    }
+
+    /** Minimal HTML escape to avoid XSS from API content */
+    function escHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /** Show loading spinner */
+    function showSpinner() {
+      output.innerHTML = `<div class="spinner" style="display:block"></div>`;
+    }
+
+    /** Show error message */
+    function showError(msg) {
+      output.innerHTML = `<p class="error-text">${msg}</p>`;
+    }
+
+    /* ── Core fetch logic ────────────────────────────────────── */
+
+    async function fetchJoke() {
+      const keyword  = input.value.trim();
+      const category = resolveCategory(keyword);
+      const url      = `https://v2.jokeapi.dev/joke/${category}?safe-mode`;
+
+      // UI state: loading
+      btn.disabled = true;
+      btn.textContent = 'Loading…';
+      showSpinner();
+      rotateBG();
+
+      try {
+        const res  = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.error) throw new Error(data.message || 'API error');
+
+        renderJoke(data);
+        return data;
+
+      } catch (err) {
+        showError(`couldn't fetch a joke 😭<br><small>${err.message}</small>`);
+        return null;
+        // Re-enable button
+        btn.disabled    = false;
+        btn.textContent = 'Another 🔁';
+      }
+    }
+
+    /* ── Event listeners ─────────────────────────────────────── */
+
+    // Button click
+    btn.addEventListener('click', fetchJoke);
+
+    // Enter key in input
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !btn.disabled) fetchJoke();
+    });
+
+    // Chip clicks — set input value and auto-fetch
+    chipsEl.addEventListener('click', e => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+
+      // Toggle active state
+      chipsEl.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+
+      input.value = chip.dataset.value;
+      fetchJoke();
+    });
+
+    // Reset button click
+    resetBtn.addEventListener('click', () => {
+      input.value = '';
+      output.innerHTML = '<p class="placeholder">⬆ hit generate to receive your daily dose of pain</p>';
+      btn.disabled = false;
+      btn.textContent = 'Generate 💀';
+      chipsEl.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    });
+  </script>
+
+</body>
+</html>
